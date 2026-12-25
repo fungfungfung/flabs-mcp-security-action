@@ -1,0 +1,45 @@
+name: 'F Labs MCP Server Security & Token Auditor'
+description: 'Read-only CI/CD security & token-bloat audit for remote Streamable HTTP MCP servers (initialize + tools/list only; never invokes tools/call).'
+author: 'F Labs'
+branding:
+  icon: 'lock'
+  color: 'blue'
+
+inputs:
+  endpoint:
+    description: 'Public Streamable HTTP MCP endpoint URL (e.g., https://example.com/mcp)'
+    required: true
+  min-score:
+    description: 'Minimum Security Score (0-100) before failing (when fail-on-error is true)'
+    required: false
+    default: '70'
+  fail-on-error:
+    description: 'Fail workflow if score < min-score (true/false)'
+    required: false
+    default: 'false'
+
+outputs:
+  score:
+    description: 'MCP Security Score (0-100)'
+    value: ${{ steps.audit.outputs.score }}
+  grade:
+    description: 'Letter grade (A-F)'
+    value: ${{ steps.audit.outputs.grade }}
+  tool-count:
+    description: 'Number of MCP tools exposed'
+    value: ${{ steps.audit.outputs.tool-count }}
+  schema-tokens:
+    description: 'Estimated token cost of tools/list schema per turn'
+    value: ${{ steps.audit.outputs.schema-tokens }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run F Labs MCP Security Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_ENDPOINT: ${{ inputs.endpoint }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+      run: python3 "${{ github.action_path }}/audit_mcp_action.py"
